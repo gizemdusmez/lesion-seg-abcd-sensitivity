@@ -7,6 +7,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
 FIGURES_DIR = ROOT_DIR / "figures"
 RESULTS_DIR = ROOT_DIR / "results"
+MASKS_DIR = RESULTS_DIR / "masks"
 
 # PH2 veri seti yolları (klasör adında boşluk vardır)
 PH2_IMG_DIR = DATA_DIR / "PH2" / "PH2Dataset" / "PH2 Dataset images"
@@ -27,6 +28,15 @@ DULLRAZOR_INPAINT_RADIUS = 3
 # CLAHE parametreleri (LAB L kanalı)
 CLAHE_CLIP_LIMIT = 2.0
 CLAHE_TILE_GRID_SIZE = (8, 8)
+
+# Segmentasyon parametreleri
+STICKER_SAT_THRESHOLD = 120
+VIGNETTE_THRESHOLD = 30
+VIGNETTE_DILATE_SIZE = 5
+BLUR_KERNEL_SIZE = 5
+MORPH_OPEN_KERNEL_SIZE = 5
+MORPH_CLOSE_KERNEL_SIZE = 11
+MIN_COMPONENT_AREA_RATIO = 0.005
 
 # Görselleştirme
 FIGURE_DPI = 300
