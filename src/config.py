@@ -1,0 +1,32 @@
+"""Proje genelindeki yollar ve klasik görüntü işleme parametreleri."""
+
+from pathlib import Path
+
+# Dizin yolları
+ROOT_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = ROOT_DIR / "data"
+FIGURES_DIR = ROOT_DIR / "figures"
+RESULTS_DIR = ROOT_DIR / "results"
+
+# PH2 veri seti yolları (klasör adında boşluk vardır)
+PH2_IMG_DIR = DATA_DIR / "PH2" / "PH2Dataset" / "PH2 Dataset images"
+
+# ISIC 2017 validation veri seti yolları
+ISIC_DIR = DATA_DIR / "ISIC2017"
+ISIC_IMG_DIR = ISIC_DIR / "ISIC-2017_Validation_Data"
+ISIC_MASK_DIR = ISIC_DIR / "ISIC-2017_Validation_Part1_GroundTruth"
+
+# Yeniden boyutlandırma (ISIC görüntüleri yüksek çözünürlüklü)
+MAX_SIDE = 768
+
+# DullRazor kıl giderme parametreleri
+DULLRAZOR_KERNEL_SIZE = 17
+DULLRAZOR_THRESHOLD = 10
+DULLRAZOR_INPAINT_RADIUS = 3
+
+# CLAHE parametreleri (LAB L kanalı)
+CLAHE_CLIP_LIMIT = 2.0
+CLAHE_TILE_GRID_SIZE = (8, 8)
+
+# Görselleştirme
+FIGURE_DPI = 300
