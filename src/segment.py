@@ -17,9 +17,10 @@ except ImportError:
 
 
 def _sticker_exclude_mask(image_bgr: np.ndarray) -> np.ndarray:
-    """HSV S kanalı eşiği yüksek olan renkli etiket piksellerini (True=dışla) döndürür."""
+    """Renkli etiketler hem doygun (S yüksek) hem parlaktır (V yüksek).
+    Lezyonlar da doygun olabilir ama koyudur; V şartı lezyonu korur. True=dışla."""
     hsv = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2HSV)
-    return hsv[:, :, 1] > config.STICKER_SAT_THRESHOLD
+    return (hsv[:, :, 1] > config.STICKER_SAT_THRESHOLD) & (hsv[:, :, 2] > config.STICKER_VAL_THRESHOLD)
 
 
 def _vignette_exclude_mask(image_bgr: np.ndarray) -> np.ndarray:
