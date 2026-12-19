@@ -39,5 +39,16 @@ MORPH_OPEN_KERNEL_SIZE = 5
 MORPH_CLOSE_KERNEL_SIZE = 11
 MIN_COMPONENT_AREA_RATIO = 0.005
 
+# ABCD - Renk (C) parametreleri: 6 dermoskopik renk merkezi (RGB) ve oran eşiği
+DERMOSCOPIC_COLOR_CENTERS = {
+    "white": (255, 255, 255),
+    "red": (204, 51, 51),
+    "light_brown": (153, 102, 51),
+    "dark_brown": (102, 51, 0),
+    "blue_gray": (102, 128, 153),
+    "black": (0, 0, 0),
+}
+COLOR_RATIO_THRESHOLD = 0.05
+
 # Görselleştirme
 FIGURE_DPI = 150
