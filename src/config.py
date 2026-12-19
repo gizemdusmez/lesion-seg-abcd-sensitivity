@@ -8,6 +8,8 @@ DATA_DIR = ROOT_DIR / "data"
 FIGURES_DIR = ROOT_DIR / "figures"
 RESULTS_DIR = ROOT_DIR / "results"
 MASKS_DIR = RESULTS_DIR / "masks"
+MODELS_DIR = ROOT_DIR / "models"
+RF_BINARY_MODEL_PATH = MODELS_DIR / "rf_binary.joblib"
 
 # PH2 veri seti yolları (klasör adında boşluk vardır)
 PH2_IMG_DIR = DATA_DIR / "PH2" / "PH2Dataset" / "PH2 Dataset images"
