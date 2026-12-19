@@ -11,6 +11,7 @@ MASKS_DIR = RESULTS_DIR / "masks"
 
 # PH2 veri seti yolları (klasör adında boşluk vardır)
 PH2_IMG_DIR = DATA_DIR / "PH2" / "PH2Dataset" / "PH2 Dataset images"
+PH2_LABELS_FILE = DATA_DIR / "PH2" / "PH2Dataset" / "PH2_dataset.txt"
 
 # ISIC 2017 validation veri seti yolları
 ISIC_DIR = DATA_DIR / "ISIC2017"

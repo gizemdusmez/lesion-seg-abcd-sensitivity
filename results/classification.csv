@@ -1,0 +1,9 @@
+task,model,feature_set,n,accuracy_mean,accuracy_std,macro_f1_mean,macro_f1_std,auc_mean,auc_std
+binary,LogisticRegression,uzman,200,0.905000,0.033166,0.847518,0.051238,0.925000,0.058536
+binary,RandomForest,uzman,200,0.905000,0.018708,0.825119,0.035222,0.878125,0.061175
+binary,LogisticRegression,tahmin,200,0.905000,0.029155,0.837197,0.056986,0.925000,0.068170
+binary,RandomForest,tahmin,200,0.910000,0.025495,0.835358,0.049191,0.932031,0.068000
+multiclass,LogisticRegression,uzman,200,0.690000,0.071764,0.706191,0.076601,,
+multiclass,RandomForest,uzman,200,0.625000,0.108397,0.633986,0.099882,,
+multiclass,LogisticRegression,tahmin,200,0.625000,0.035355,0.649509,0.043047,,
+multiclass,RandomForest,tahmin,200,0.675000,0.050000,0.684863,0.057322,,

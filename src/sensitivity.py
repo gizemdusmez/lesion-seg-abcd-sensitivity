@@ -27,6 +27,16 @@ CORE_FEATURES = (
     ("C", "C_count"),
     ("D", "D_equiv"),
 )
+EXTRA_RAW_FEATURES = (
+    "A1",
+    "A2",
+    "B_irregularity",
+    "B_compactness",
+    "C_count",
+    *(f"color_{c}" for c in config.DERMOSCOPIC_COLOR_CENTERS),
+    "D_equiv",
+    "D_feret_max",
+)
 
 
 def _dice_group(dice: float) -> str:
@@ -172,6 +182,9 @@ def analyze_dataset(dataset: str, input_mode: str) -> Path:
             row[f"{short}_pred"] = pred_val
             row[f"d{short}_abs"] = abs_d
             row[f"d{short}_rel_pct"] = rel_d
+        for key in EXTRA_RAW_FEATURES:
+            row[f"{key}_gt"] = float(gt_abcd[key])
+            row[f"{key}_pred"] = float(pred_abcd[key])
         rows.append(row)
 
     if missing:
@@ -182,6 +195,8 @@ def analyze_dataset(dataset: str, input_mode: str) -> Path:
     fieldnames = ["id", "dice", "dice_group"]
     for short, _ in CORE_FEATURES:
         fieldnames.extend([f"{short}_gt", f"{short}_pred", f"d{short}_abs", f"d{short}_rel_pct"])
+    for key in EXTRA_RAW_FEATURES:
+        fieldnames.extend([f"{key}_gt", f"{key}_pred"])
 
     out_csv = config.RESULTS_DIR / f"{dataset}_abcd.csv"
     _write_csv(out_csv, fieldnames, rows)
