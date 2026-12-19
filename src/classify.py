@@ -13,6 +13,9 @@ import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
+from scipy.stats import wilcoxon
+from sklearn.inspection import permutation_importance
+from sklearn.metrics import f1_score, roc_auc_score
 from sklearn.model_selection import StratifiedKFold, cross_validate
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
@@ -321,6 +324,86 @@ def _plot_feature_importance(importances: Dict[str, pd.DataFrame], out_path: Pat
     print(f"Kaydedildi: {out_path}")
 
 
+def _fs_cols(suffix: str) -> List[str]:
+    """Özellik sütun adları (suffix: gt | pred)."""
+    return [f"{c}_{suffix}" for c in BASE_FEATURES]
+
+
+def _cross_scenario(df: pd.DataFrame) -> pd.DataFrame:
+    """Çapraz senaryo: gt→gt, pred→pred ve gt-eğit/pred-test; katlar bazında AUC & F1."""
+    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM_STATE)
+    scenarios = {"gt→gt": ("gt", "gt"), "pred→pred": ("pred", "pred"), "gt→pred": ("gt", "pred")}
+    tasks = {
+        "binary": (df["label"] == 2).astype(int).to_numpy(),
+        "multiclass": df["label"].astype(int).to_numpy(),
+    }
+    X = {k: df[_fs_cols(k)].to_numpy(dtype=np.float64) for k in ("gt", "pred")}
+
+    rows: List[Dict] = []
+    for task, y in tasks.items():
+        for model_name in _build_models():
+            for fold, (tr, te) in enumerate(cv.split(X["gt"], y)):
+                for sc, (train_fs, test_fs) in scenarios.items():
+                    model = _build_models()[model_name]
+                    model.fit(X[train_fs][tr], y[tr])
+                    pred = model.predict(X[test_fs][te])
+                    auc = float("nan")
+                    if task == "binary":
+                        auc = roc_auc_score(y[te], model.predict_proba(X[test_fs][te])[:, 1])
+                    rows.append(
+                        {
+                            "task": task, "model": model_name, "scenario": sc, "fold": fold,
+                            "auc": auc, "f1": f1_score(y[te], pred, average="macro"),
+                        }
+                    )
+    return pd.DataFrame(rows)
+
+
+def _print_cross_scenario(folds: pd.DataFrame) -> None:
+    """Senaryo özet tablosu + gt→gt / pred→pred Wilcoxon (katlar bazında eşleşmiş)."""
+    summ = folds.groupby(["task", "model", "scenario"], sort=False)[["auc", "f1"]].agg(["mean", "std"])
+    print("\nÇapraz senaryo (5-kat CV, ort ± std)")
+    print(f"{'Görev':11s} {'Model':19s} {'Senaryo':10s} | {'AUC':>15s} | {'Macro-F1':>15s}")
+    print("-" * 80)
+    for (task, model, sc), r in summ.iterrows():
+        auc = f"{r[('auc','mean')]:.3f} ± {r[('auc','std')]:.3f}" if task == "binary" else "-"
+        print(f"{task:11s} {model:19s} {sc:10s} | {auc:>15s} | {r[('f1','mean')]:.3f} ± {r[('f1','std')]:.3f}")
+
+    print("\nWilcoxon (uzman→uzman vs tahmin→tahmin, katlar bazında eşleşmiş, n=5 kat)")
+    print(f"{'Görev':11s} {'Model':19s} {'Metrik':8s} | {'Δ(gt−pred)':>11s} {'p':>8s}")
+    print("-" * 66)
+    for (task, model), g in folds.groupby(["task", "model"], sort=False):
+        for metric in ("auc", "f1"):
+            if metric == "auc" and task != "binary":
+                continue
+            a = g[g.scenario == "gt→gt"].sort_values("fold")[metric].to_numpy()
+            b = g[g.scenario == "pred→pred"].sort_values("fold")[metric].to_numpy()
+            diff = a - b
+            p = float("nan") if np.allclose(diff, 0) else wilcoxon(a, b).pvalue
+            print(f"{task:11s} {model:19s} {metric:8s} | {diff.mean():11.4f} {p:8.4f}")
+    print("Not: n=5 katta iki-yönlü Wilcoxon'un asgari olası p değeri 0.0625'tir.")
+
+
+def _permutation_importance_rf(df: pd.DataFrame) -> None:
+    """İkili görevde RF için test katlarında permutation importance (AUC, n_repeats=30)."""
+    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM_STATE)
+    y = (df["label"] == 2).astype(int).to_numpy()
+    for fs in ("gt", "pred"):
+        X = df[_fs_cols(fs)].to_numpy(dtype=np.float64)
+        imps = []
+        for tr, te in cv.split(X, y):
+            rf = _build_models()["RandomForest"].fit(X[tr], y[tr])
+            r = permutation_importance(
+                rf, X[te], y[te], scoring="roc_auc", n_repeats=30, random_state=RANDOM_STATE
+            )
+            imps.append(r.importances_mean)
+        arr = np.vstack(imps)
+        order = np.argsort(-arr.mean(axis=0))[:5]
+        print(f"\n[RF permutation importance (ΔAUC) | {'uzman' if fs == 'gt' else 'tahmin'}] İlk 5:")
+        for i in order:
+            print(f"  {BASE_FEATURES[i]:18s}: {arr[:, i].mean():.4f} ± {arr[:, i].std():.4f}")
+
+
 def main() -> None:
     """PH2 ABCD özellikleriyle sınıflandırma deneyini çalıştırıp sonuçları kaydeder."""
     abcd_path = config.RESULTS_DIR / "ph2_abcd.csv"
@@ -347,6 +430,11 @@ def main() -> None:
 
     importances = _compute_binary_rf_importance(merged)
     _plot_feature_importance(importances, config.FIGURES_DIR / "feature_importance.png")
+
+    folds = _cross_scenario(merged)
+    folds.to_csv(config.RESULTS_DIR / "classification_cross.csv", index=False, float_format="%.6f")
+    _print_cross_scenario(folds)
+    _permutation_importance_rf(merged)
 
 
 if __name__ == "__main__":

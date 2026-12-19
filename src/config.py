@@ -56,6 +56,7 @@ COLOR_RATIO_THRESHOLD = 0.05
 # Duyarlılık analizi Dice grupları
 DICE_GOOD_THRESHOLD = 0.85
 DICE_MEDIUM_THRESHOLD = 0.70
+DICE_FAIL_THRESHOLD = 0.3  # altı: başarısız segmentasyon
 
 # Görselleştirme
 FIGURE_DPI = 150

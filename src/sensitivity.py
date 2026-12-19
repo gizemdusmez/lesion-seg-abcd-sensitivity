@@ -20,7 +20,7 @@ except ImportError:
 
 DATASETS = ("ph2", "isic2017")
 INPUT_MODES = ("hairless", "clahe")
-DICE_GROUPS = ("iyi", "orta", "kötü")
+DICE_GROUPS = ("iyi", "orta", "kötü", "başarısız")
 CORE_FEATURES = (
     ("A", "A_mean"),
     ("B", "B_irregularity"),
@@ -40,12 +40,14 @@ EXTRA_RAW_FEATURES = (
 
 
 def _dice_group(dice: float) -> str:
-    """Dice skorunu iyi / orta / kötü grubuna atar."""
+    """Dice skorunu iyi / orta / kötü / başarısız grubuna atar."""
     if dice >= config.DICE_GOOD_THRESHOLD:
         return "iyi"
     if dice >= config.DICE_MEDIUM_THRESHOLD:
         return "orta"
-    return "kötü"
+    if dice >= config.DICE_FAIL_THRESHOLD:
+        return "kötü"
+    return "başarısız"
 
 
 def _abs_and_rel_pct(pred_val: float, gt_val: float) -> Tuple[float, float]:
@@ -109,9 +111,9 @@ def _write_csv(path: Path, fieldnames: List[str], rows: List[Dict]) -> None:
 
 
 def _print_group_table(label: str, rows: List[Dict]) -> None:
-    """Dice grupları için ortalama göreli % sapma tablosunu yazdırır."""
-    print(f"\n[{label}] Dice Gruplarına Göre Ortalama Göreli Sapma (%)")
-    header = f"{'Grup':8s} {'n':>4s} | {'ΔA (%)':>10s} | {'ΔB (%)':>10s} | {'ΔC (%)':>10s} | {'ΔD (%)':>10s}"
+    """Dice grupları için ortalama ve MEDYAN göreli % sapma tablosunu yazdırır."""
+    print(f"\n[{label}] Dice Gruplarına Göre Göreli Sapma (%) — ortalama / medyan")
+    header = f"{'Grup':10s} {'n':>4s} | " + " | ".join(f"{'Δ' + sh + ' ort/med':>17s}" for sh, _ in CORE_FEATURES)
     print(header)
     print("-" * len(header))
 
@@ -121,14 +123,16 @@ def _print_group_table(label: str, rows: List[Dict]) -> None:
         for short, _ in CORE_FEATURES:
             vals = np.array([r[f"d{short}_rel_pct"] for r in subset], dtype=np.float64)
             valid = vals[np.isfinite(vals)]
-            cells.append(f"{np.mean(valid):10.2f}" if len(valid) > 0 else f"{'-':>10s}")
-        print(f"{group:8s} {len(subset):4d} | " + " | ".join(cells))
+            cells.append(
+                f"{np.mean(valid):7.2f} /{np.median(valid):7.2f}" if len(valid) > 0 else f"{'-':>17s}"
+            )
+        print(f"{group:10s} {len(subset):4d} | " + " | ".join(cells))
 
 
-def _print_spearman_table(label: str, rows: List[Dict]) -> None:
+def _print_spearman_table(label: str, rows: List[Dict], title: str = "tüm örnekler") -> None:
     """Her Δ (mutlak ve göreli %) ile Dice arasındaki Spearman korelasyonunu yazdırır."""
     dice_arr = np.array([r["dice"] for r in rows], dtype=np.float64)
-    print(f"\n[{label}] Dice ile Spearman Korelasyonu")
+    print(f"\n[{label}] Dice ile Spearman Korelasyonu ({title}, n={len(rows)})")
     print(f"{'Özellik':14s} | {'ρ (mutlak)':>12s} {'p':>10s} | {'ρ (göreli %)':>12s} {'p':>10s}")
     print("-" * 68)
 
@@ -204,6 +208,8 @@ def analyze_dataset(dataset: str, input_mode: str) -> Path:
     label = f"{dataset}_{input_mode}"
     _print_group_table(label, rows)
     _print_spearman_table(label, rows)
+    kept = [r for r in rows if r["dice"] >= config.DICE_FAIL_THRESHOLD]
+    _print_spearman_table(label, kept, f"başarısızlar hariç, Dice ≥ {config.DICE_FAIL_THRESHOLD}")
     print(f"\nKaydedildi: {out_csv}")
     return out_csv
 
